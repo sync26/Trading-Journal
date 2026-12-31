@@ -34,6 +34,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 .kurs button{background:none;border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
 .stats b{text-align:right}.stats small{font-weight:400;opacity:.85}
 table.noidr .ic{display:none}
+td.note{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .stats{border-top:1px solid var(--line);padding:16px 20px;display:grid;gap:14px;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:14px 14px}
 .stats div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .stats b{font-weight:500}
@@ -105,7 +106,7 @@ tr.editing{background:rgba(124,108,240,.14)}
     <div class="hero">
       <div>
         <span class="lbl" id="tl">Total PnL</span>
-        <div><span class="big" id="total">0</span><span class="badge" id="pct" hidden></span></div>
+        <div><span class="big" id="total">0</span></div>
         <div class="idr" id="idr"></div>
       </div>
       <select id="period" class="period" aria-label="Periode">
@@ -113,7 +114,6 @@ tr.editing{background:rgba(124,108,240,.14)}
       </select>
     </div>
     <div class="stats">
-      <div><span class="lbl">Avg Invested</span><b id="s-inv">–</b></div>
       <div><span class="lbl">Win Rate</span><b id="s-wr">–</b></div>
       <div><span class="lbl">Biggest Win</span><b id="s-win" class="pos">–</b></div>
       <div><span class="lbl">Biggest Loss</span><b id="s-loss" class="neg">–</b></div>
@@ -130,14 +130,12 @@ tr.editing{background:rgba(124,108,240,.14)}
   <section class="card">
     <h2 id="form-title">Tambah entri</h2>
     <form id="f" novalidate>
-      <div class="c2"><label for="date">Tanggal</label><input type="date" id="date"></div>
-      <div class="c2"><label for="chain">Chain</label>
+      <div class="c3"><label for="date">Tanggal</label><input type="date" id="date"></div>
+      <div class="c3"><label for="chain">Chain</label>
         <select id="chain"><option value="sol">Solana</option><option value="robinhood">Robinhood</option></select></div>
-      <div class="c2"><label for="pair">Pool / pair</label><input id="pair" placeholder="SOL-USDC"></div>
-      <div class="c3"><label for="amt" id="amt-l">Profit (+) / Loss (−)</label>
+      <div class="c6"><label for="amt" id="amt-l">Profit (+) / Loss (−)</label>
         <div class="amt"><input id="amt" inputmode="decimal" autocomplete="off" placeholder="25.5">
         <div class="sg" role="group" aria-label="Profit atau loss"><button type="button" id="sg-p" aria-pressed="true" aria-label="Profit">+</button><button type="button" id="sg-l" aria-pressed="false" aria-label="Loss">−</button></div></div></div>
-      <div class="c3"><label for="inv">Modal (opsional)</label><input id="inv" inputmode="decimal" autocomplete="off" placeholder="3.79"></div>
       <div class="c6"><label for="note">Catatan</label><input id="note" placeholder="opsional"></div>
       <p class="msg c6" id="err" role="alert"></p>
       <button class="add c6" id="submit-btn" type="submit">Simpan entri</button>
@@ -149,7 +147,7 @@ tr.editing{background:rgba(124,108,240,.14)}
     <h2>Riwayat</h2>
     <div class="list">
       <table>
-        <thead><tr><th>Tanggal</th><th>Chain</th><th>Pool</th><th class="r">P/L</th><th class="r ic">≈ Rp</th><th class="r">Akumulasi</th><th></th></tr></thead>
+        <thead><tr><th>Tanggal</th><th>Chain</th><th>Catatan</th><th class="r">P/L</th><th class="r ic">≈ Rp</th><th class="r">Akumulasi</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -225,12 +223,6 @@ function renderCard(list) {
   if (rp) { $("idr").textContent = "≈ " + idr(total); $("idr").className = "idr " + cls(total); }
   $("tl").textContent = "Total PnL" + (filter === "all" ? "" : " · " + NAMES[filter]) + (period === "MTH" ? " · Bulan ini" : "");
 
-  const inv = list.filter(e => e.invested > 0);
-  const base = inv.reduce((a, e) => a + e.invested, 0);
-  const pct = $("pct");
-  pct.hidden = !base;
-  if (base) { const p = total / base * 100; pct.textContent = (p > 0 ? "+" : "") + p.toFixed(2) + "%"; pct.className = "badge " + cls(p) + " " + cls(p); }
-  $("s-inv").textContent = inv.length ? num(base / inv.length) : "–";
 
   const wins = list.filter(e => e.amount > 0), losses = list.filter(e => e.amount < 0);
   $("s-wr").textContent = list.length ? (wins.length / list.length * 100).toFixed(2) + "% (" + wins.length + "W/" + losses.length + "L)" : "–";
@@ -238,7 +230,7 @@ function renderCard(list) {
   const extreme = (arr, pick) => {
     if (!arr.length) return "–";
     const e = arr.reduce((a, b) => pick(a.amount, b.amount) ? a : b);
-    return fmt(e.amount) + (e.invested > 0 ? " (" + (e.amount > 0 ? "+" : "") + (e.amount / e.invested * 100).toFixed(2) + "%)" : "") + (unit === "USD" ? "<br><small>≈ " + idr(e.amount) + "</small>" : "");
+    return fmt(e.amount) + (unit === "USD" ? "<br><small>≈ " + idr(e.amount) + "</small>" : "");
   };
   $("s-win").innerHTML = extreme(wins, (a, b) => a >= b);
   $("s-loss").innerHTML = extreme(losses, (a, b) => a <= b);
@@ -343,7 +335,7 @@ function renderList(list) {
     <tr class="${e.id === editId ? "editing" : ""}">
       <td>${e.date}</td>
       <td><span class="chain">${NAMES[e.chain]}</span></td>
-      <td title="${esc(e.note)}">${esc(e.pair) || "–"}</td>
+      <td class="note" title="${esc(e.note)}">${esc(e.note) || "–"}</td>
       <td class="r ${cls(e.amount)}">${fmt(e.amount)}</td>
       <td class="r ic ${cls(e.amount)}">${idr(e.amount)}</td>
       <td class="r ${cls(e.run)}">${fmt(e.run)}</td>
@@ -374,8 +366,8 @@ $("f").addEventListener("submit", ev => {
   const err = $("err"), raw = $("amt").value, p = parseAmount(raw);
   const amount = p === null ? null : /^\s*[-+\u2212\u2013]/.test(raw) ? p : sgn * p;
   if (amount === null || amount === 0) { err.className = "msg c6"; err.textContent = "Isi angka (bukan 0), lalu pilih + profit atau − loss."; return; }
-  const inv = parseAmount($("inv").value), chain = $("chain").value, date = $("date").value || ymd(new Date());
-  const rec = { date, chain, pair: $("pair").value.trim(), note: $("note").value.trim(), amount, invested: inv > 0 ? Math.abs(inv) : 0 };
+  const chain = $("chain").value, date = $("date").value || ymd(new Date());
+  const rec = { date, chain, note: $("note").value.trim(), amount };
   const wasEdit = editId !== null, idx = entries.findIndex(e => e.id === editId);
   if (wasEdit && idx > -1) entries[idx] = { ...entries[idx], ...rec }; else entries.push({ id: Date.now(), ...rec });
   save();
@@ -384,7 +376,7 @@ $("f").addEventListener("submit", ev => {
   if (date < cutoff()) { period = "ALL"; $("period").value = "ALL"; }
   try { render(); } catch (e) { err.className = "msg c6"; err.textContent = "Gagal render: " + e.message; return; }
   err.className = "msg ok c6"; err.textContent = (wasEdit ? "Diperbarui: " : "Tersimpan: ") + NAMES[chain] + " " + fmt(amount);
-  $("amt").value = ""; $("inv").value = ""; $("note").value = ""; $("amt").focus();
+  $("amt").value = ""; $("note").value = ""; $("amt").focus();
 });
 
 const setSign = v => {
@@ -397,9 +389,9 @@ $("sg-l").onclick = () => setSign(-1);
 function startEdit(id) {
   const e = entries.find(x => x.id === id); if (!e) return;
   editId = id;
-  $("date").value = e.date; $("chain").value = e.chain; $("pair").value = e.pair || "";
+  $("date").value = e.date; $("chain").value = e.chain;
   $("amt").value = String(Math.abs(e.amount)); setSign(e.amount < 0 ? -1 : 1);
-  $("inv").value = e.invested > 0 ? String(e.invested) : ""; $("note").value = e.note || "";
+  $("note").value = e.note || "";
   $("form-title").textContent = "Edit entri"; $("submit-btn").textContent = "Update entri"; $("cancel").hidden = false;
   $("err").className = "msg c6"; $("err").textContent = "";
   render();
@@ -407,7 +399,7 @@ function startEdit(id) {
 }
 function endEdit() {
   editId = null;
-  $("amt").value = ""; $("inv").value = ""; $("note").value = ""; $("pair").value = ""; $("date").value = ymd(new Date());
+  $("amt").value = ""; $("note").value = ""; $("date").value = ymd(new Date());
   $("form-title").textContent = "Tambah entri"; $("submit-btn").textContent = "Simpan entri"; $("cancel").hidden = true;
 }
 $("cancel").onclick = () => { endEdit(); render(); };
@@ -474,7 +466,7 @@ $("file").onchange = async ev => {
     const data = JSON.parse(await ev.target.files[0].text());
     if (!Array.isArray(data)) throw 0;
     entries = data.filter(e => e && typeof e.amount === "number" && NAMES[e.chain] && e.date)
-      .map((e, i) => ({ id: e.id || Date.now() + i, date: e.date, chain: e.chain, pair: e.pair || "", note: e.note || "", amount: e.amount, invested: +e.invested > 0 ? +e.invested : 0 }));
+      .map((e, i) => ({ id: e.id || Date.now() + i, date: e.date, chain: e.chain, note: e.note || "", amount: e.amount }));
     save(); render();
   } catch { alert("File JSON tidak valid."); }
   ev.target.value = "";
